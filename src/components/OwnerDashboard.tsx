@@ -1,0 +1,363 @@
+import { useState, useEffect } from 'react';
+import { Gift as GiftType } from '../App';
+import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { Gift, Plus, LogOut, Edit2, Trash2, Save, X, Sparkles } from 'lucide-react';
+import { ImageWithFallback } from './figma/ImageWithFallback';
+
+interface OwnerDashboardProps {
+  userEmail: string;
+  onLogout: () => void;
+}
+
+export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
+  const [gifts, setGifts] = useState<GiftType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    link: '',
+    company: '',
+    price: '',
+    imageUrl: '',
+    description: '',
+  });
+
+  useEffect(() => {
+    loadGifts();
+  }, []);
+
+  const loadGifts = async () => {
+    try {
+      const response = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts`,
+        {
+          headers: {
+            'X-User-Email': userEmail,
+            Authorization: `Bearer ${publicAnonKey}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to load gifts');
+      }
+
+      const data = await response.json();
+      setGifts(data.gifts || []);
+    } catch (error) {
+      console.error('Error loading gifts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    try {
+      const url = editingId
+        ? `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/${editingId}`
+        : `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts`;
+
+      const response = await fetch(url, {
+        method: editingId ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-User-Email': userEmail,
+          Authorization: `Bearer ${publicAnonKey}`,
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save gift');
+      }
+
+      await loadGifts();
+      resetForm();
+    } catch (error) {
+      console.error('Error saving gift:', error);
+      alert('Nie udało się zapisać prezentu');
+    }
+  };
+
+  const handleEdit = (gift: GiftType) => {
+    setFormData({
+      name: gift.name,
+      link: gift.link || '',
+      company: gift.company || '',
+      price: gift.price || '',
+      imageUrl: gift.imageUrl || '',
+      description: gift.description || '',
+    });
+    setEditingId(gift.id);
+    setShowAddForm(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Czy na pewno chcesz usunąć ten prezent?')) return;
+
+    try {
+      const response = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/${id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'X-User-Email': userEmail,
+            Authorization: `Bearer ${publicAnonKey}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to delete gift');
+      }
+
+      await loadGifts();
+    } catch (error) {
+      console.error('Error deleting gift:', error);
+      alert('Nie udało się usunąć prezentu');
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      link: '',
+      company: '',
+      price: '',
+      imageUrl: '',
+      description: '',
+    });
+    setShowAddForm(false);
+    setEditingId(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-pink-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-400 mx-auto"></div>
+          <p className="mt-6 text-gray-600">Ładowanie...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
+      <header className="bg-white/70 backdrop-blur-md border-b border-purple-100/50 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center shadow-lg transform -rotate-3">
+                <Gift className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-gray-900">Twoja Lista Prezentów</h1>
+                <p className="text-sm text-gray-500">Zarządzaj swoimi życzeniami</p>
+              </div>
+            </div>
+            <button
+              onClick={onLogout}
+              className="flex items-center gap-2 px-5 py-2.5 text-gray-600 hover:text-gray-900 transition-colors rounded-full hover:bg-white/50"
+            >
+              <LogOut className="w-5 h-5" />
+              <span className="hidden sm:inline">Wyloguj</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+        <div className="mb-10">
+          <button
+            onClick={() => setShowAddForm(true)}
+            className="bg-gradient-to-r from-purple-400 to-pink-400 text-white px-8 py-4 rounded-full hover:shadow-2xl transition-all transform hover:scale-105 flex items-center gap-3"
+          >
+            <Plus className="w-6 h-6" />
+            <span>Dodaj Prezent</span>
+            <Sparkles className="w-5 h-5" />
+          </button>
+        </div>
+
+        {showAddForm && (
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 mb-12 border border-purple-100">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-gray-900">
+                {editingId ? 'Edytuj Prezent' : 'Nowy Prezent'}
+              </h2>
+              <button onClick={resetForm} className="text-gray-400 hover:text-gray-600 p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <label className="block text-gray-700 mb-2 text-sm">Nazwa prezentu *</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  placeholder="np. Książka 'Kod Leonarda da Vinci'"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-gray-700 mb-2 text-sm">Firma / Sklep</label>
+                  <input
+                    type="text"
+                    value={formData.company}
+                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                    className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                    placeholder="np. Empik"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 mb-2 text-sm">Cena</label>
+                  <input
+                    type="text"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                    placeholder="np. 49.99 zł"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-gray-700 mb-2 text-sm">Link do produktu</label>
+                <input
+                  type="url"
+                  value={formData.link}
+                  onChange={(e) => setFormData({ ...formData, link: e.target.value })}
+                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  placeholder="https://..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 mb-2 text-sm">URL zdjęcia</label>
+                <input
+                  type="url"
+                  value={formData.imageUrl}
+                  onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  placeholder="https://..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 mb-2 text-sm">Opis</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  rows={3}
+                  placeholder="Dodatkowe informacje..."
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="submit"
+                  className="bg-gradient-to-r from-purple-400 to-pink-400 text-white px-8 py-3 rounded-full hover:shadow-xl transition-all transform hover:scale-105 flex items-center gap-2"
+                >
+                  <Save className="w-5 h-5" />
+                  {editingId ? 'Zapisz zmiany' : 'Dodaj prezent'}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="bg-gray-100 text-gray-700 px-8 py-3 rounded-full hover:bg-gray-200 transition-colors"
+                >
+                  Anuluj
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {gifts.map((gift, index) => (
+            <div 
+              key={gift.id} 
+              className="bg-white/70 backdrop-blur-sm rounded-3xl shadow-lg overflow-hidden border border-purple-50 hover:shadow-2xl transition-all transform hover:-translate-y-1"
+              style={{ 
+                transform: `rotate(${index % 3 === 0 ? '0.5deg' : index % 3 === 1 ? '-0.5deg' : '0deg'})` 
+              }}
+            >
+              {gift.imageUrl && (
+                <div className="relative overflow-hidden">
+                  <ImageWithFallback
+                    src={gift.imageUrl}
+                    alt={gift.name}
+                    className="w-full h-56 object-cover"
+                  />
+                </div>
+              )}
+              <div className="p-6">
+                <h3 className="text-gray-900 mb-3">{gift.name}</h3>
+                {gift.company && (
+                  <p className="text-sm text-gray-600 mb-2">
+                    <span className="text-purple-400">●</span> {gift.company}
+                  </p>
+                )}
+                {gift.price && (
+                  <p className="text-sm text-gray-600 mb-2">
+                    <span className="text-pink-400">●</span> {gift.price}
+                  </p>
+                )}
+                {gift.description && (
+                  <p className="text-sm text-gray-500 mb-4 line-clamp-2">{gift.description}</p>
+                )}
+                {gift.link && (
+                  <a
+                    href={gift.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-purple-500 hover:text-purple-600 mb-4 inline-block"
+                  >
+                    Zobacz produkt →
+                  </a>
+                )}
+
+                <div className="flex gap-3 mt-5 pt-4 border-t border-gray-100">
+                  <button
+                    onClick={() => handleEdit(gift)}
+                    className="flex-1 bg-blue-50 text-blue-600 px-4 py-3 rounded-2xl hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                    <span className="text-sm">Edytuj</span>
+                  </button>
+                  <button
+                    onClick={() => handleDelete(gift.id)}
+                    className="flex-1 bg-gray-50 text-gray-600 px-4 py-3 rounded-2xl hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="text-sm">Usuń</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {gifts.length === 0 && (
+          <div className="text-center py-20">
+            <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-purple-100 to-pink-100 rounded-3xl mb-6 transform rotate-3">
+              <Gift className="w-12 h-12 text-purple-300" />
+            </div>
+            <h3 className="text-gray-900 mb-2">Twoja lista jest pusta</h3>
+            <p className="text-gray-500">Dodaj pierwszy prezent, aby rozpocząć!</p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
