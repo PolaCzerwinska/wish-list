@@ -1,15 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Gift as GiftType } from '../App';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { apiFetch, ListInfo } from '../utils/api';
 import { Gift, LogOut, CheckCircle, X, Sparkles } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface GuestViewProps {
   userEmail: string;
+  list: ListInfo;
   onLogout: () => void;
 }
 
-export function GuestView({ userEmail, onLogout }: GuestViewProps) {
+export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
   const [gifts, setGifts] = useState<GiftType[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,15 +20,10 @@ export function GuestView({ userEmail, onLogout }: GuestViewProps) {
 
   const loadGifts = async () => {
     try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/available`,
-        {
-          headers: {
-            'X-User-Email': userEmail,
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
+      const response = await apiFetch('/gifts/available', {
+        email: userEmail,
+        listCode: list.code,
+      });
 
       if (!response.ok) {
         throw new Error('Failed to load gifts');
@@ -46,16 +42,11 @@ export function GuestView({ userEmail, onLogout }: GuestViewProps) {
     if (!confirm('Czy na pewno chcesz zarezerwować ten prezent?')) return;
 
     try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/${giftId}/reserve`,
-        {
-          method: 'POST',
-          headers: {
-            'X-User-Email': userEmail,
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
+      const response = await apiFetch(`/gifts/${encodeURIComponent(giftId)}/reserve`, {
+        method: 'POST',
+        email: userEmail,
+        listCode: list.code,
+      });
 
       if (!response.ok) {
         const error = await response.json();
@@ -73,16 +64,11 @@ export function GuestView({ userEmail, onLogout }: GuestViewProps) {
     if (!confirm('Czy na pewno chcesz anulować rezerwację?')) return;
 
     try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/${giftId}/unreserve`,
-        {
-          method: 'POST',
-          headers: {
-            'X-User-Email': userEmail,
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
+      const response = await apiFetch(`/gifts/${encodeURIComponent(giftId)}/unreserve`, {
+        method: 'POST',
+        email: userEmail,
+        listCode: list.code,
+      });
 
       if (!response.ok) {
         const error = await response.json();
@@ -117,7 +103,7 @@ export function GuestView({ userEmail, onLogout }: GuestViewProps) {
                 <Gift className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h1 className="text-gray-900">Lista Prezentów</h1>
+                <h1 className="text-gray-900">{list.name}</h1>
                 <p className="text-sm text-gray-500">Witaj, {userEmail.split('@')[0]}!</p>
               </div>
             </div>

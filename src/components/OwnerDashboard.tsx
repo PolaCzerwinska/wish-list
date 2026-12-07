@@ -1,19 +1,21 @@
 import { useState, useEffect } from 'react';
 import { Gift as GiftType } from '../App';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { apiFetch, formatListCode, ListInfo } from '../utils/api';
 import { Gift, Plus, LogOut, Edit2, Trash2, Save, X, Sparkles } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface OwnerDashboardProps {
   userEmail: string;
+  list: ListInfo;
   onLogout: () => void;
 }
 
-export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
+export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProps) {
   const [gifts, setGifts] = useState<GiftType[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     link: '',
@@ -29,15 +31,10 @@ export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
 
   const loadGifts = async () => {
     try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts`,
-        {
-          headers: {
-            'X-User-Email': userEmail,
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
+      const response = await apiFetch('/gifts', {
+        email: userEmail,
+        listCode: list.code,
+      });
 
       if (!response.ok) {
         throw new Error('Failed to load gifts');
@@ -56,19 +53,17 @@ export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
     e.preventDefault();
 
     try {
-      const url = editingId
-        ? `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/${editingId}`
-        : `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts`;
-
-      const response = await fetch(url, {
-        method: editingId ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-User-Email': userEmail,
-          Authorization: `Bearer ${publicAnonKey}`,
-        },
-        body: JSON.stringify(formData),
-      });
+      const response = await apiFetch(
+        editingId
+          ? `/gifts/${encodeURIComponent(editingId)}`
+          : '/gifts',
+        {
+          method: editingId ? 'PUT' : 'POST',
+          email: userEmail,
+          listCode: list.code,
+          body: formData,
+        }
+      );
 
       if (!response.ok) {
         throw new Error('Failed to save gift');
@@ -99,16 +94,11 @@ export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
     if (!confirm('Czy na pewno chcesz usunąć ten prezent?')) return;
 
     try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec/gifts/${id}`,
-        {
-          method: 'DELETE',
-          headers: {
-            'X-User-Email': userEmail,
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
+      const response = await apiFetch(`/gifts/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        email: userEmail,
+        listCode: list.code,
+      });
 
       if (!response.ok) {
         throw new Error('Failed to delete gift');
@@ -134,6 +124,16 @@ export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
     setEditingId(null);
   };
 
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(list.code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Error copying list code:', error);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-pink-50">
@@ -147,24 +147,43 @@ export function OwnerDashboard({ userEmail, onLogout }: OwnerDashboardProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
-      <header className="bg-white/70 backdrop-blur-md border-b border-purple-100/50 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center shadow-lg transform -rotate-3">
-                <Gift className="w-7 h-7 text-white" />
+      <header className="bg-white/80 backdrop-blur-md border-b border-pink-100 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-5">
+          <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-8">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center shadow-lg shadow-pink-200/60">
+                <Gift className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-gray-900">Twoja Lista Prezentów</h1>
-                <p className="text-sm text-gray-500">Zarządzaj swoimi życzeniami</p>
+                <h1 className="text-gray-800 text-lg">{list.name}</h1>
+                <p className="text-xs text-gray-400">Zarządzaj swoimi życzeniami</p>
               </div>
             </div>
+
+            <div className="flex-1 text-center">
+              <button
+                onClick={handleCopyCode}
+                title="Kopiuj kod listy"
+                className="inline-flex items-baseline gap-2"
+              >
+                <span className="text-xs text-gray-400">kod listy:</span>
+                <span className="text-3xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 tracking-[0.15em] border-b-2 border-dashed border-pink-300 pb-0.5">
+                  {formatListCode(list.code)}
+                </span>
+              </button>
+              <p className="text-[10px] text-gray-400 mt-1">
+                {copied
+                  ? 'Skopiowano!'
+                  : '*udostępnij ten kod znajomym, aby mogli zobaczyć twoją listę*'}
+              </p>
+            </div>
+
             <button
               onClick={onLogout}
-              className="flex items-center gap-2 px-5 py-2.5 text-gray-600 hover:text-gray-900 transition-colors rounded-full hover:bg-white/50"
+              className="flex items-center gap-2 px-5 py-2.5 text-gray-500 hover:text-gray-900 transition-colors rounded-full hover:bg-white/60"
             >
               <LogOut className="w-5 h-5" />
-              <span className="hidden sm:inline">Wyloguj</span>
+              <span>Wyloguj</span>
             </button>
           </div>
         </div>

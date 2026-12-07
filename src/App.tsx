@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { projectId, publicAnonKey } from './utils/supabase/info';
+import { apiFetch, ListInfo } from './utils/api';
 import { LoginPage } from './components/LoginPage';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { GuestView } from './components/GuestView';
@@ -15,32 +15,64 @@ export interface Gift {
   reservedBy?: string;
 }
 
+interface Session {
+  email: string;
+  list: ListInfo;
+}
+
+const LEGACY_OWNER_EMAIL = 'pola@pola.pl';
+const LEGACY_LIST_CODE = 'POLA';
+
 function App() {
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const OWNER_EMAIL = 'pola@pola.pl';
-
   useEffect(() => {
-    // Check if user email is stored in localStorage
-    const storedEmail = localStorage.getItem('userEmail');
-    if (storedEmail) {
-      setUserEmail(storedEmail);
-    }
-    setLoading(false);
+    const restoreSession = async () => {
+      const storedEmail = localStorage.getItem('userEmail');
+      const storedCode =
+        localStorage.getItem('listCode') ||
+        (storedEmail === LEGACY_OWNER_EMAIL ? LEGACY_LIST_CODE : null);
+
+      if (!storedEmail || !storedCode) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await apiFetch(`/lists/${encodeURIComponent(storedCode)}`);
+
+        if (!response.ok) {
+          localStorage.removeItem('userEmail');
+          localStorage.removeItem('listCode');
+          setLoading(false);
+          return;
+        }
+
+        const data = await response.json();
+        localStorage.setItem('listCode', data.list.code);
+        setSession({ email: storedEmail, list: data.list });
+      } catch (error) {
+        console.error('Error restoring session:', error);
+      }
+
+      setLoading(false);
+    };
+
+    restoreSession();
   }, []);
 
-  const handleLogin = (email: string) => {
-    setUserEmail(email);
+  const handleLogin = (email: string, list: ListInfo) => {
+    setSession({ email, list });
     localStorage.setItem('userEmail', email);
+    localStorage.setItem('listCode', list.code);
   };
 
   const handleLogout = () => {
-    setUserEmail(null);
+    setSession(null);
     localStorage.removeItem('userEmail');
+    localStorage.removeItem('listCode');
   };
-
-  const isOwner = userEmail === OWNER_EMAIL;
 
   if (loading) {
     return (
@@ -53,16 +85,28 @@ function App() {
     );
   }
 
-  if (!userEmail) {
+  if (!session) {
     return <LoginPage onLogin={handleLogin} />;
   }
+
+  const isOwner = session.list.ownerEmail === session.email;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50">
       {isOwner ? (
-        <OwnerDashboard userEmail={userEmail} onLogout={handleLogout} />
+        <OwnerDashboard
+          key={session.list.code}
+          userEmail={session.email}
+          list={session.list}
+          onLogout={handleLogout}
+        />
       ) : (
-        <GuestView userEmail={userEmail} onLogout={handleLogout} />
+        <GuestView
+          key={session.list.code}
+          userEmail={session.email}
+          list={session.list}
+          onLogout={handleLogout}
+        />
       )}
     </div>
   );
