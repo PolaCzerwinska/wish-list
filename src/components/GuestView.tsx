@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Gift as GiftType } from '../App';
-import { apiFetch, ListInfo } from '../utils/api';
+import { apiFetch, formatListCode, ListInfo } from '../utils/api';
 import { Gift, LogOut, CheckCircle, X, Sparkles } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
@@ -13,6 +13,7 @@ interface GuestViewProps {
 export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
   const [gifts, setGifts] = useState<GiftType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     loadGifts();
@@ -82,6 +83,16 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
     }
   };
 
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(formatListCode(list.code));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Error copying list code:', error);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-pink-50">
@@ -96,23 +107,40 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
       <header className="bg-white/70 backdrop-blur-md border-b border-purple-100/50 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3">
-                <Gift className="w-7 h-7 text-white" />
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-5">
+          <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-8">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center shadow-lg shadow-pink-200/60">
+                <Gift className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-gray-900">{list.name}</h1>
-                <p className="text-sm text-gray-500">Witaj, {userEmail.split('@')[0]}!</p>
+                <h1 className="text-gray-800 text-lg">{list.name}</h1>
+                <p className="text-xs text-gray-400">Witaj, {userEmail.split('@')[0]}!</p>
               </div>
             </div>
+
+            <div className="flex-1 text-center">
+              <button
+                onClick={handleCopyCode}
+                title="Kopiuj kod listy"
+                className="inline-flex items-baseline gap-2"
+              >
+                <span className="text-xs text-gray-400">kod listy:</span>
+                <span className="text-3xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 tracking-[0.15em] border-b-2 border-dashed border-pink-300 pb-0.5">
+                  {formatListCode(list.code)}
+                </span>
+              </button>
+              <p className="text-[10px] text-gray-400 mt-1">
+                {copied ? 'Skopiowano!' : '*udostępnij ten kod znajomym, aby mogli zobaczyć tę listę*'}
+              </p>
+            </div>
+
             <button
               onClick={onLogout}
-              className="flex items-center gap-2 px-5 py-2.5 text-gray-600 hover:text-gray-900 transition-colors rounded-full hover:bg-white/50"
+              className="flex items-center gap-2 px-5 py-2.5 text-gray-500 hover:text-gray-900 transition-colors rounded-full hover:bg-white/60"
             >
               <LogOut className="w-5 h-5" />
-              <span className="hidden sm:inline">Wyloguj</span>
+              <span>Wyloguj</span>
             </button>
           </div>
         </div>

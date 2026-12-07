@@ -10,8 +10,12 @@ export interface ListInfo {
   createdAt?: string;
 }
 
-export const formatListCode = (code: string) =>
-  (code || '').replace(/\s+/g, '').replace(/(.{3})(?=.)/, '$1 ');
+export const formatListCode = (code: string) => {
+  const normalized = (code || '').replace(/\s+/g, '').toUpperCase();
+  return /^\d{6}$/.test(normalized)
+    ? `${normalized.slice(0, 3)} ${normalized.slice(3)}`
+    : normalized;
+};
 
 interface ApiFetchOptions {
   method?: string;
