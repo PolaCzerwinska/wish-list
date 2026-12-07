@@ -1,0 +1,68 @@
+name: Repo keep-alive
+
+# GitHub auto-disables scheduled (cron) workflows in a public repo after 60 days
+# with no commits. A workflow run is not "activity", but a commit is - even an
+# empty one pushed with the default GITHUB_TOKEN.
+#
+# This lands one empty commit on the default branch only when the repo has been
+# quiet for 25+ days, so active projects never see bot commits and the
+# Supabase keep-alive cron never gets switched off.
+#
+# Note: pushes made with GITHUB_TOKEN do not trigger other workflows, so this
+# will not kick off your build/deploy pipelines.
+
+on:
+  schedule:
+    # 1st of every month, 03:43 UTC.
+    - cron: '43 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Create the commit even if the repo is already active'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      STALE_DAYS: '25'
+      FORCE: ${{ inputs.force == true && '1' || '0' }}
+
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Commit if the repo went quiet
+        run: |
+          set -euo pipefail
+
+          last_commit_ts=$(git log -1 --format=%ct)
+          now_ts=$(date +%s)
+          age_days=$(( (now_ts - last_commit_ts) / 86400 ))
+
+          echo "Last commit: $(git log -1 --format='%h %s' --date=short)"
+          echo "Age: ${age_days} days (threshold: ${STALE_DAYS}, force: ${FORCE})"
+
+          if [ "${age_days}" -lt "${STALE_DAYS}" ] && [ "${FORCE}" != "1" ]; then
+            echo "Repository is active. Nothing to do."
+            exit 0
+          fi
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit --allow-empty -m "chore: keepalive (reset GitHub's 60-day cron inactivity timer)"
+          git push
+
+          echo "Pushed empty commit; scheduled workflows stay enabled."

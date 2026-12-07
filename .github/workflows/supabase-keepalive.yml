@@ -1,0 +1,75 @@
+name: Supabase keep-alive
+
+# Free-plan Supabase projects pause after ~7 days of low database activity.
+# This hits PostgREST once a day so the project never goes quiet that long.
+
+on:
+  schedule:
+    # Daily at 06:17 UTC. GitHub may delay scheduled runs by a few minutes.
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ]; then
+            echo "::error::Repository secret SUPABASE_URL is not set (e.g. https://<project-ref>.supabase.co)"
+            exit 1
+          fi
+          if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::Repository secret SUPABASE_ANON_KEY is not set"
+            exit 1
+          fi
+
+      - name: Ping database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          # A HEAD/COUNT query against a small table is enough real Postgres
+          # traffic to reset the inactivity timer (a paused project counts as
+          # inactive, and a warm project stays warm).
+          code=$(curl --silent --show-error --location \
+            --max-time 60 \
+            --output /tmp/response.json \
+            --write-out '%{http_code}' \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            --header "Prefer: count=exact" \
+            "${SUPABASE_URL}/rest/v1/kv_store_8ad449ec?select=key&limit=1") || true
+
+          echo "HTTP status: ${code}"
+          head -c 500 /tmp/response.json 2>/dev/null || true
+          echo
+
+          if [ "${code}" = "000" ]; then
+            echo "::error::Could not reach ${SUPABASE_URL} (network/timeout)."
+            exit 1
+          fi
+
+          if [ "${code}" -ge 500 ]; then
+            echo "::error::Supabase returned a server error (${code}). Project may be paused or unhealthy."
+            exit 1
+          fi
+
+          # 200 (rows or empty due to RLS) and 4xx (auth/RLS/permission errors)
+          # all mean Postgres executed a query, which is what keeps the project awake.
+          echo "Project is active."
