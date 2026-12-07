@@ -187,7 +187,6 @@ export function LoginPage({ onLogin, initialCode, initialShowCreate }: LoginPage
                         setError('');
                       }}
                       className={`${inputClass} tracking-[0.3em]`}
-                      placeholder="000 000"
                       autoComplete="off"
                       maxLength={24}
                       required
