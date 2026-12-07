@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Gift as GiftType } from '../App';
 import { apiFetch, formatListCode, ListInfo } from '../utils/api';
+import { getTheme } from '../utils/theme';
 import { Gift, Plus, LogOut, Edit2, Trash2, Save, X, Sparkles } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
@@ -11,6 +12,7 @@ interface OwnerDashboardProps {
 }
 
 export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProps) {
+  const theme = getTheme(list.theme);
   const [gifts, setGifts] = useState<GiftType[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -136,9 +138,9 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-pink-50">
+      <div className={`min-h-screen flex items-center justify-center ${theme.classes.pageBg}`}>
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-400 mx-auto"></div>
+          <div className={`animate-spin rounded-full h-16 w-16 border-4 ${theme.classes.spinner} mx-auto`}></div>
           <p className="mt-6 text-gray-600">Ładowanie...</p>
         </div>
       </div>
@@ -146,12 +148,12 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
-      <header className="bg-white/80 backdrop-blur-md border-b border-pink-100 sticky top-0 z-50">
+    <div className={`min-h-screen ${theme.classes.pageBg}`}>
+      <header className={`bg-white/80 backdrop-blur-md border-b ${theme.classes.headerBorder} sticky top-0 z-50`}>
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-5">
           <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-8">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center shadow-lg shadow-pink-200/60">
+              <div className={`w-11 h-11 ${theme.classes.logoGradient} rounded-xl flex items-center justify-center ${theme.classes.logoShadow}`}>
                 <Gift className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -167,7 +169,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                 className="inline-flex items-baseline gap-2"
               >
                 <span className="text-xs text-gray-400">kod listy:</span>
-                <span className="text-3xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 tracking-[0.15em] border-b-2 border-dashed border-pink-300 pb-0.5">
+                <span className={`text-3xl sm:text-4xl text-transparent bg-clip-text ${theme.classes.codeGradient} tracking-[0.15em] border-b-2 border-dashed ${theme.classes.codeBorder} pb-0.5`}>
                   {formatListCode(list.code)}
                 </span>
               </button>
@@ -193,7 +195,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
         <div className="mb-10">
           <button
             onClick={() => setShowAddForm(true)}
-            className="bg-gradient-to-r from-purple-400 to-pink-400 text-white px-8 py-4 rounded-full hover:shadow-2xl transition-all transform hover:scale-105 flex items-center gap-3"
+            className={`${theme.classes.buttonGradient} px-8 py-4 rounded-full hover:shadow-2xl transition-all transform hover:scale-105 flex items-center gap-3`}
           >
             <Plus className="w-6 h-6" />
             <span>Dodaj Prezent</span>
@@ -202,7 +204,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
         </div>
 
         {showAddForm && (
-          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 mb-12 border border-purple-100">
+          <div className={`bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 mb-12 border ${theme.classes.softBorder}`}>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-gray-900">
                 {editingId ? 'Edytuj Prezent' : 'Nowy Prezent'}
@@ -219,7 +221,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
                   placeholder="np. Książka 'Kod Leonarda da Vinci'"
                   required
                 />
@@ -232,7 +234,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                     type="text"
                     value={formData.company}
                     onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                    className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
                     placeholder="np. Empik"
                   />
                 </div>
@@ -243,7 +245,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                     type="text"
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                    className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
                     placeholder="np. 49.99 zł"
                   />
                 </div>
@@ -255,7 +257,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                   type="url"
                   value={formData.link}
                   onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
                   placeholder="https://..."
                 />
               </div>
@@ -266,7 +268,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                   type="url"
                   value={formData.imageUrl}
                   onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
                   placeholder="https://..."
                 />
               </div>
@@ -276,7 +278,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 focus:border-purple-300 transition-colors bg-white/50"
+                  className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
                   rows={3}
                   placeholder="Dodatkowe informacje..."
                 />
@@ -285,7 +287,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
               <div className="flex gap-3 pt-4">
                 <button
                   type="submit"
-                  className="bg-gradient-to-r from-purple-400 to-pink-400 text-white px-8 py-3 rounded-full hover:shadow-xl transition-all transform hover:scale-105 flex items-center gap-2"
+                  className={`${theme.classes.buttonGradient} px-8 py-3 rounded-full hover:shadow-xl transition-all transform hover:scale-105 flex items-center gap-2`}
                 >
                   <Save className="w-5 h-5" />
                   {editingId ? 'Zapisz zmiany' : 'Dodaj prezent'}
@@ -306,7 +308,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
           {gifts.map((gift, index) => (
             <div 
               key={gift.id} 
-              className="bg-white/70 backdrop-blur-sm rounded-3xl shadow-lg overflow-hidden border border-purple-50 hover:shadow-2xl transition-all transform hover:-translate-y-1"
+              className={`bg-white/70 backdrop-blur-sm rounded-3xl shadow-lg overflow-hidden border ${theme.classes.cardBorder} hover:shadow-2xl transition-all transform hover:-translate-y-1`}
               style={{ 
                 transform: `rotate(${index % 3 === 0 ? '0.5deg' : index % 3 === 1 ? '-0.5deg' : '0deg'})` 
               }}
@@ -324,12 +326,12 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                 <h3 className="text-gray-900 mb-3">{gift.name}</h3>
                 {gift.company && (
                   <p className="text-sm text-gray-600 mb-2">
-                    <span className="text-purple-400">●</span> {gift.company}
+                    <span className={theme.classes.bulletA}>●</span> {gift.company}
                   </p>
                 )}
                 {gift.price && (
                   <p className="text-sm text-gray-600 mb-2">
-                    <span className="text-pink-400">●</span> {gift.price}
+                    <span className={theme.classes.bulletB}>●</span> {gift.price}
                   </p>
                 )}
                 {gift.description && (
@@ -340,7 +342,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                     href={gift.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-purple-500 hover:text-purple-600 mb-4 inline-block"
+                    className={`text-sm ${theme.classes.linkText} mb-4 inline-block`}
                   >
                     Zobacz produkt →
                   </a>
@@ -369,8 +371,8 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
 
         {gifts.length === 0 && (
           <div className="text-center py-20">
-            <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-purple-100 to-pink-100 rounded-3xl mb-6 transform rotate-3">
-              <Gift className="w-12 h-12 text-purple-300" />
+            <div className={`inline-flex items-center justify-center w-24 h-24 ${theme.classes.emptyGradient} rounded-3xl mb-6 transform rotate-3`}>
+              <Gift className={`w-12 h-12 ${theme.classes.emptyIcon}`} />
             </div>
             <h3 className="text-gray-900 mb-2">Twoja lista jest pusta</h3>
             <p className="text-gray-500">Dodaj pierwszy prezent, aby rozpocząć!</p>

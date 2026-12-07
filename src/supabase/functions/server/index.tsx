@@ -16,6 +16,13 @@ const DEFAULT_LIST_CODE = 'POLA';
 const LEGACY_OWNER_EMAIL = 'pola@pola.pl';
 const MIGRATION_KEY = 'meta:multi-list-migration';
 const CODE_ALPHABET = '0123456789';
+const LIST_THEMES = ['pink', 'violet', 'blue', 'teal', 'green', 'orange', 'yellow', 'red', 'black'] as const;
+const DEFAULT_LIST_THEME = 'pink';
+
+const normalizeTheme = (value: unknown) =>
+  typeof value === 'string' && (LIST_THEMES as readonly string[]).includes(value)
+    ? value
+    : DEFAULT_LIST_THEME;
 
 const normalizeEmail = (email: string | null | undefined) => (email || '').trim().toLowerCase();
 
@@ -94,6 +101,7 @@ const runMigration = async () => {
       code: DEFAULT_LIST_CODE,
       name: 'Lista Prezentów',
       ownerEmail: LEGACY_OWNER_EMAIL,
+      theme: DEFAULT_LIST_THEME,
       createdAt: new Date().toISOString(),
     });
   }
@@ -126,6 +134,7 @@ app.post('/make-server-8ad449ec/lists', async (c) => {
     const name = (body.name || '').trim();
     const description = (body.description || '').trim();
     const requestedCode = normalizeListCode(body.code);
+    const theme = normalizeTheme(body.theme);
 
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(userEmail)) {
       return c.json({ error: 'Podaj poprawny email' }, 400);
@@ -145,6 +154,7 @@ app.post('/make-server-8ad449ec/lists', async (c) => {
       name: name || `Lista ${userEmail.split('@')[0]}`,
       description,
       ownerEmail: userEmail,
+      theme,
       createdAt: new Date().toISOString(),
     };
 

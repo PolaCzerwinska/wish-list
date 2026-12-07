@@ -1,8 +1,16 @@
 import { useState, useEffect } from 'react';
 import { apiFetch, ListInfo } from './utils/api';
+import {
+  listPath,
+  normalizeListCode,
+  readListCodeFromLocation,
+  setUrlPath,
+} from './utils/route';
 import { LoginPage } from './components/LoginPage';
+import { ListNotFound } from './components/ListNotFound';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { GuestView } from './components/GuestView';
+import { getTheme } from './utils/theme';
 
 export interface Gift {
   id: string;
@@ -20,61 +28,153 @@ interface Session {
   list: ListInfo;
 }
 
+type RouteState = 'checking' | 'ok' | 'missing';
+
+type ListLookup =
+  | { status: 'ok'; list: ListInfo }
+  | { status: 'missing' }
+  | { status: 'error' };
+
 const LEGACY_OWNER_EMAIL = 'pola@pola.pl';
 const LEGACY_LIST_CODE = 'POLA';
+
+async function fetchList(code: string): Promise<ListLookup> {
+  try {
+    const response = await apiFetch(`/lists/${encodeURIComponent(code)}`);
+
+    if (response.status === 404) return { status: 'missing' };
+    if (!response.ok) return { status: 'error' };
+
+    const data = await response.json();
+    return { status: 'ok', list: data.list };
+  } catch (error) {
+    console.error('Error loading list:', error);
+    return { status: 'error' };
+  }
+}
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  // List code taken from the URL (e.g. /list/111111), if present.
+  const [routeCode, setRouteCode] = useState<string | null>(() => readListCodeFromLocation());
+  const [routeState, setRouteState] = useState<RouteState>(routeCode ? 'checking' : 'ok');
+  // Set when "create new list" was clicked on another screen.
+  const [createRequested, setCreateRequested] = useState(false);
 
   useEffect(() => {
-    const restoreSession = async () => {
+    const handlePopState = () => {
+      const code = readListCodeFromLocation();
+      setRouteCode(code);
+      setRouteState(code ? 'checking' : 'ok');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const resolveRoute = async () => {
       const storedEmail = localStorage.getItem('userEmail');
-      const storedCode =
+      const storedCodeRaw =
         localStorage.getItem('listCode') ||
         (storedEmail === LEGACY_OWNER_EMAIL ? LEGACY_LIST_CODE : null);
+      const storedCode = storedCodeRaw ? normalizeListCode(storedCodeRaw) : null;
+      const sessionMatchesRoute = Boolean(routeCode && storedEmail && storedCode === routeCode);
 
-      if (!storedEmail || !storedCode) {
-        setLoading(false);
-        return;
-      }
+      // No code in the URL: restore a stored session, if any.
+      if (!routeCode) {
+        setRouteState('ok');
 
-      try {
-        const response = await apiFetch(`/lists/${encodeURIComponent(storedCode)}`);
-
-        if (!response.ok) {
-          localStorage.removeItem('userEmail');
-          localStorage.removeItem('listCode');
+        if (!storedEmail || !storedCode) {
+          if (cancelled) return;
+          setSession(null);
           setLoading(false);
           return;
         }
 
-        const data = await response.json();
-        localStorage.setItem('listCode', data.list.code);
-        setSession({ email: storedEmail, list: data.list });
-      } catch (error) {
-        console.error('Error restoring session:', error);
+        const result = await fetchList(storedCode);
+        if (cancelled) return;
+
+        if (result.status !== 'ok') {
+          localStorage.removeItem('userEmail');
+          localStorage.removeItem('listCode');
+          setSession(null);
+          setLoading(false);
+          return;
+        }
+
+        localStorage.setItem('listCode', result.list.code);
+        setSession({ email: storedEmail, list: result.list });
+        setLoading(false);
+        return;
       }
 
+      // A shared link points at one specific list: validate it before showing the login form.
+      const result = await fetchList(routeCode);
+      if (cancelled) return;
+
+      if (result.status === 'missing') {
+        if (storedCode === routeCode) {
+          localStorage.removeItem('userEmail');
+          localStorage.removeItem('listCode');
+        }
+        setSession(null);
+        setRouteState('missing');
+        setLoading(false);
+        return;
+      }
+
+      if (result.status === 'error') {
+        // Network/server trouble — let the user try again from the login form.
+        setSession(null);
+        setRouteState('ok');
+        setLoading(false);
+        return;
+      }
+
+      setRouteState('ok');
+      setSession(
+        sessionMatchesRoute && storedEmail ? { email: storedEmail, list: result.list } : null,
+      );
       setLoading(false);
     };
 
-    restoreSession();
-  }, []);
+    resolveRoute();
+    return () => {
+      cancelled = true;
+    };
+  }, [routeCode]);
+
+  const goHome = (openCreate = false) => {
+    setUrlPath('/');
+    setRouteCode(null);
+    setRouteState('ok');
+    setSession(null);
+    setCreateRequested(openCreate);
+  };
 
   const handleLogin = (email: string, list: ListInfo) => {
     setSession({ email, list });
     localStorage.setItem('userEmail', email);
     localStorage.setItem('listCode', list.code);
+    setCreateRequested(false);
+
+    // Keep the address bar shareable/refreshable.
+    const code = normalizeListCode(list.code);
+    setUrlPath(listPath(code));
+    setRouteCode(code);
   };
 
   const handleLogout = () => {
-    setSession(null);
     localStorage.removeItem('userEmail');
     localStorage.removeItem('listCode');
+    goHome();
   };
 
-  if (loading) {
+  if (loading || routeState === 'checking') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
         <div className="text-center">
@@ -85,14 +185,31 @@ function App() {
     );
   }
 
+  if (routeCode && routeState === 'missing') {
+    return (
+      <ListNotFound
+        code={routeCode}
+        onGoHome={() => goHome()}
+        onCreateList={() => goHome(true)}
+      />
+    );
+  }
+
   if (!session) {
-    return <LoginPage onLogin={handleLogin} />;
+    return (
+      <LoginPage
+        key={routeCode ?? 'home'}
+        onLogin={handleLogin}
+        initialCode={routeCode}
+        initialShowCreate={createRequested}
+      />
+    );
   }
 
   const isOwner = session.list.ownerEmail === session.email;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50">
+    <div className={`min-h-screen ${getTheme(session.list.theme).classes.pageBg}`}>
       {isOwner ? (
         <OwnerDashboard
           key={session.list.code}

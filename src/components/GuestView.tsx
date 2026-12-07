@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Gift as GiftType } from '../App';
 import { apiFetch, formatListCode, ListInfo } from '../utils/api';
+import { getTheme } from '../utils/theme';
 import { Gift, LogOut, CheckCircle, X, Sparkles } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
@@ -11,6 +12,7 @@ interface GuestViewProps {
 }
 
 export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
+  const theme = getTheme(list.theme);
   const [gifts, setGifts] = useState<GiftType[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -95,9 +97,9 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-pink-50">
+      <div className={`min-h-screen flex items-center justify-center ${theme.classes.pageBg}`}>
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-400 mx-auto"></div>
+          <div className={`animate-spin rounded-full h-16 w-16 border-4 ${theme.classes.spinner} mx-auto`}></div>
           <p className="mt-6 text-gray-600">Ładowanie...</p>
         </div>
       </div>
@@ -105,12 +107,12 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
-      <header className="bg-white/70 backdrop-blur-md border-b border-purple-100/50 sticky top-0 z-50">
+    <div className={`min-h-screen ${theme.classes.pageBg}`}>
+      <header className={`bg-white/70 backdrop-blur-md border-b ${theme.classes.headerBorder} sticky top-0 z-50`}>
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-5">
           <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-8">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center shadow-lg shadow-pink-200/60">
+              <div className={`w-11 h-11 ${theme.classes.logoGradient} rounded-xl flex items-center justify-center ${theme.classes.logoShadow}`}>
                 <Gift className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -126,7 +128,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                 className="inline-flex items-baseline gap-2"
               >
                 <span className="text-xs text-gray-400">kod listy:</span>
-                <span className="text-3xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 tracking-[0.15em] border-b-2 border-dashed border-pink-300 pb-0.5">
+                <span className={`text-3xl sm:text-4xl text-transparent bg-clip-text ${theme.classes.codeGradient} tracking-[0.15em] border-b-2 border-dashed ${theme.classes.codeBorder} pb-0.5`}>
                   {formatListCode(list.code)}
                 </span>
               </button>
@@ -147,10 +149,10 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
-        <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 rounded-3xl p-6 mb-12 backdrop-blur-sm">
+        <div className={`${theme.classes.noticeGradient} border ${theme.classes.softBorder} rounded-3xl p-6 mb-12 backdrop-blur-sm`}>
           <div className="flex items-start gap-3">
-            <Sparkles className="w-6 h-6 text-purple-400 flex-shrink-0 mt-1" />
-            <p className="text-purple-800 leading-relaxed">
+            <Sparkles className={`w-6 h-6 ${theme.classes.noticeIcon} flex-shrink-0 mt-1`} />
+            <p className={`${theme.classes.noticeText} leading-relaxed`}>
               Kiedy zarezerwujesz prezent, zniknie on z listy dla innych. Właściciel nie będzie wiedział, który prezent wybrałeś – to niespodzianka!
             </p>
           </div>
@@ -166,7 +168,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                 className={`bg-white/70 backdrop-blur-sm rounded-3xl shadow-lg overflow-hidden border transition-all transform hover:-translate-y-1 ${
                   isReservedByMe 
                     ? 'border-green-300 ring-2 ring-green-200 hover:shadow-2xl' 
-                    : 'border-purple-50 hover:shadow-2xl'
+                    : `${theme.classes.cardBorder} hover:shadow-2xl`
                 }`}
                 style={{ 
                   transform: `rotate(${index % 3 === 0 ? '-0.5deg' : index % 3 === 1 ? '0.5deg' : '0deg'})` 
@@ -191,12 +193,12 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                   <h3 className="text-gray-900 mb-3">{gift.name}</h3>
                   {gift.company && (
                     <p className="text-sm text-gray-600 mb-2">
-                      <span className="text-purple-400">●</span> {gift.company}
+                      <span className={theme.classes.bulletA}>●</span> {gift.company}
                     </p>
                   )}
                   {gift.price && (
                     <p className="text-sm text-gray-600 mb-2">
-                      <span className="text-pink-400">●</span> {gift.price}
+                      <span className={theme.classes.bulletB}>●</span> {gift.price}
                     </p>
                   )}
                   {gift.description && (
@@ -207,7 +209,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                       href={gift.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-purple-500 hover:text-purple-600 mb-4 inline-block"
+                      className={`text-sm ${theme.classes.linkText} mb-4 inline-block`}
                     >
                       Zobacz produkt →
                     </a>
@@ -231,7 +233,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                     ) : (
                       <button
                         onClick={() => handleReserve(gift.id)}
-                        className="w-full bg-gradient-to-r from-purple-400 to-pink-400 text-white px-5 py-4 rounded-2xl hover:shadow-xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2"
+                        className={`w-full ${theme.classes.buttonGradient} px-5 py-4 rounded-2xl hover:shadow-xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2`}
                       >
                         <CheckCircle className="w-5 h-5" />
                         Zarezerwuj prezent
@@ -246,8 +248,8 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
 
         {gifts.length === 0 && (
           <div className="text-center py-20">
-            <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-purple-100 to-pink-100 rounded-3xl mb-6 transform -rotate-3">
-              <Gift className="w-12 h-12 text-purple-300" />
+            <div className={`inline-flex items-center justify-center w-24 h-24 ${theme.classes.emptyGradient} rounded-3xl mb-6 transform -rotate-3`}>
+              <Gift className={`w-12 h-12 ${theme.classes.emptyIcon}`} />
             </div>
             <h3 className="text-gray-900 mb-2">Wszystkie prezenty zarezerwowane!</h3>
             <p className="text-gray-500">

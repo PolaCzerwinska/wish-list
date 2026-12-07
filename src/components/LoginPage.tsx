@@ -1,34 +1,46 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Gift, LogIn, Plus, Copy, Check, X } from 'lucide-react';
 import { apiFetch, formatListCode, ListInfo } from '../utils/api';
+import { normalizeListCode } from '../utils/route';
+import { DEFAULT_THEME_ID, getTheme, THEMES, ThemeId } from '../utils/theme';
 
 interface LoginPageProps {
   onLogin: (email: string, list: ListInfo) => void;
+  /** List code coming from the URL (e.g. /list/111111) — only the email is then required. */
+  initialCode?: string | null;
+  /** Open the "create new list" modal right away. */
+  initialShowCreate?: boolean;
 }
 
 const isValidEmail = (email: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
-const normalizeCode = (code: string) => code.toUpperCase().replace(/\s+/g, '').trim();
+const normalizeCode = normalizeListCode;
 
 const inputClass =
   'w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:ring-2 focus:ring-purple-100 transition-colors bg-white text-gray-700 placeholder:text-gray-400';
 
 const labelClass = 'block text-gray-600 mb-2 text-sm';
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLogin, initialCode, initialShowCreate }: LoginPageProps) {
+  const lockedCode = initialCode ? normalizeCode(initialCode) : '';
   const [email, setEmail] = useState('');
-  const [listCode, setListCode] = useState('');
+  const [listCode, setListCode] = useState(lockedCode);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(Boolean(initialShowCreate));
   const [createdList, setCreatedList] = useState<ListInfo | null>(null);
   const [copied, setCopied] = useState(false);
+  const createdTheme = getTheme(createdList?.theme);
+
+  useEffect(() => {
+    if (lockedCode) setListCode(lockedCode);
+  }, [lockedCode]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedCode = normalizeCode(listCode);
+    const normalizedCode = normalizeCode(lockedCode || listCode);
 
     if (!normalizedCode) {
       setError('Podaj kod listy');
@@ -46,7 +58,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       const response = await apiFetch(`/lists/${encodeURIComponent(normalizedCode)}`);
 
       if (response.status === 404) {
-        setError('Nie znaleziono listy o podanym kodzie. Sprawdź kod i spróbuj ponownie.');
+        setError(
+          lockedCode
+            ? 'Nie znaleziono tej listy. Sprawdź link, z którego wszedłeś.'
+            : 'Nie znaleziono listy o podanym kodzie. Sprawdź kod i spróbuj ponownie.',
+        );
         return;
       }
       if (!response.ok) {
@@ -100,7 +116,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               <Gift className="w-8 h-8 text-white" />
             </div>
             <h1 className="text-gray-800 text-xl mb-1">Lista Prezentów</h1>
-            <p className="text-xs text-gray-500">Wpisz kod listy oraz email aby wejść</p>
+            <p className="text-xs text-gray-500">
+              {lockedCode
+                ? 'Wpisz swój email, aby zobaczyć tę listę'
+                : 'Wpisz kod listy oraz email aby wejść'}
+            </p>
           </div>
 
           <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl shadow-purple-100/70 p-7 sm:p-8 border border-white">
@@ -117,7 +137,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   </p>
                 </div>
 
-                <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 rounded-xl py-5 px-4">
+                <div className={`${createdTheme.classes.noticeGradient} border ${createdTheme.classes.softBorder} rounded-xl py-5 px-4`}>
                   <p className="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-1">Kod listy</p>
                   <p className="text-3xl tracking-[0.2em] text-gray-800">
                     {formatListCode(createdList.code)}
@@ -136,7 +156,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 <button
                   type="button"
                   onClick={() => onLogin(email.trim().toLowerCase(), createdList)}
-                  className="w-full bg-gradient-to-r from-purple-400 to-pink-400 text-white py-3 rounded-xl hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                  className={`w-full ${createdTheme.classes.buttonGradient} py-3 rounded-xl hover:shadow-xl transition-all flex items-center justify-center gap-2`}
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Przejdź do mojej listy</span>
@@ -144,25 +164,36 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               </div>
             ) : (
               <form onSubmit={handleLogin} className="space-y-5">
-                <div>
-                  <label htmlFor="listCode" className={labelClass}>
-                    Kod listy
-                  </label>
-                  <input
-                    id="listCode"
-                    type="text"
-                    value={listCode}
-                    onChange={(e) => {
-                      setListCode(e.target.value);
-                      setError('');
-                    }}
-                    className={`${inputClass} tracking-[0.3em]`}
-                    placeholder="000 000"
-                    autoComplete="off"
-                    maxLength={24}
-                    required
-                  />
-                </div>
+                {lockedCode ? (
+                  <div className="bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 rounded-xl py-4 px-4 text-center">
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-1">
+                      Kod listy
+                    </p>
+                    <p className="text-2xl tracking-[0.2em] text-gray-800">
+                      {formatListCode(lockedCode)}
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="listCode" className={labelClass}>
+                      Kod listy
+                    </label>
+                    <input
+                      id="listCode"
+                      type="text"
+                      value={listCode}
+                      onChange={(e) => {
+                        setListCode(e.target.value);
+                        setError('');
+                      }}
+                      className={`${inputClass} tracking-[0.3em]`}
+                      placeholder="000 000"
+                      autoComplete="off"
+                      maxLength={24}
+                      required
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label htmlFor="email" className={labelClass}>
@@ -178,6 +209,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     }}
                     className={inputClass}
                     placeholder="twoj@email.pl"
+                    autoFocus={Boolean(lockedCode)}
                     required
                   />
                 </div>
@@ -226,6 +258,7 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
+  const [theme, setTheme] = useState<ThemeId>(DEFAULT_THEME_ID);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -259,6 +292,7 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
           name: name.trim(),
           description: description.trim(),
           code: normalizedCode,
+          theme,
         },
       });
 
@@ -269,9 +303,13 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
       }
 
       onCreated(data.list, normalizedEmail);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error creating list:', err);
-      setError(err.message || 'Nie udało się utworzyć listy. Spróbuj ponownie.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Nie udało się utworzyć listy. Spróbuj ponownie.',
+      );
     } finally {
       setLoading(false);
     }
@@ -364,6 +402,47 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
               />
             </div>
 
+            <div>
+              <span className={labelClass}>Motyw kolorystyczny</span>
+              <div
+                role="radiogroup"
+                aria-label="Motyw kolorystyczny"
+                className="grid grid-cols-3 gap-2"
+              >
+                {THEMES.map((option) => {
+                  const selected = theme === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setTheme(option.id)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-colors ${
+                        selected
+                          ? 'border-gray-300 bg-gray-50'
+                          : 'border-transparent hover:bg-gray-50'
+                      }`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center ${option.swatch} ${
+                          selected ? 'ring-2 ring-gray-400 ring-offset-2' : ''
+                        }`}
+                      >
+                        {selected && <Check className="w-4 h-4 text-white" />}
+                      </span>
+                      <span className="text-[11px] leading-tight text-gray-600">
+                        {option.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-gray-400">
+                Ten motyw zobaczą Ty i Twoi goście.
+              </p>
+            </div>
+
             {error && (
               <div className="bg-red-50 border border-red-100 text-red-600 text-xs px-4 py-3 rounded-xl">
                 {error}
@@ -374,7 +453,7 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-gradient-to-r from-purple-400 to-pink-400 text-white px-7 py-3 rounded-xl hover:shadow-xl transition-all flex items-center gap-2 disabled:opacity-60"
+                className={`${getTheme(theme).classes.buttonGradient} px-7 py-3 rounded-xl hover:shadow-xl transition-all flex items-center gap-2 disabled:opacity-60`}
               >
                 <Plus className="w-4 h-4" />
                 <span>{loading ? 'Tworzenie...' : 'Dodaj listę'}</span>

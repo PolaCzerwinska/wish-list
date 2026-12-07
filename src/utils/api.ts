@@ -1,4 +1,5 @@
 import { projectId, publicAnonKey } from './supabase/info';
+import { ThemeId } from './theme';
 
 export const API_BASE = `https://${projectId}.supabase.co/functions/v1/make-server-8ad449ec`;
 
@@ -7,6 +8,7 @@ export interface ListInfo {
   name: string;
   description?: string;
   ownerEmail: string;
+  theme?: ThemeId;
   createdAt?: string;
 }
 
