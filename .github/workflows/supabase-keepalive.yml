@@ -2,6 +2,10 @@ name: Supabase keep-alive
 
 # Free-plan Supabase projects pause after ~7 days of low database activity.
 # This hits PostgREST once a day so the project never goes quiet that long.
+#
+# Needs no repository secrets: the project URL and anon key are read from
+# src/utils/supabase/info.tsx (they are public - they ship in the app bundle).
+# Setting SUPABASE_URL / SUPABASE_ANON_KEY secrets still overrides them.
 
 on:
   schedule:
@@ -22,31 +26,55 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Check configuration
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Resolve Supabase target
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${SUPABASE_URL:-}" ]; then
-            echo "::error::Repository secret SUPABASE_URL is not set (e.g. https://<project-ref>.supabase.co)"
+
+          url="${SUPABASE_URL:-}"
+          key="${SUPABASE_ANON_KEY:-}"
+
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            info="src/utils/supabase/info.tsx"
+            if [ ! -f "$info" ]; then
+              echo "::error::No SUPABASE_URL/SUPABASE_ANON_KEY secrets and $info is missing."
+              exit 1
+            fi
+            [ -n "$url" ] || url=$(sed -n 's/.*export const projectId *= *"\([^"]*\)".*/\1/p' "$info" | head -n1)
+            [ -n "$key" ] || key=$(sed -n 's/.*export const publicAnonKey *= *"\([^"]*\)".*/\1/p' "$info" | head -n1)
+          fi
+
+          case "$url" in
+            https://*) ;;
+            "") echo "::error::Could not resolve the Supabase project URL."; exit 1 ;;
+            *) url="https://${url}.supabase.co" ;;
+          esac
+
+          if [ -z "$key" ]; then
+            echo "::error::Could not resolve the Supabase anon key."
             exit 1
           fi
-          if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
-            echo "::error::Repository secret SUPABASE_ANON_KEY is not set"
-            exit 1
-          fi
+
+          # Keep the key out of the logs.
+          echo "::add-mask::$key"
+          {
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_ANON_KEY=$key"
+          } >> "$GITHUB_ENV"
+
+          echo "Target: $url"
 
       - name: Ping database
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
 
-          # A HEAD/COUNT query against a small table is enough real Postgres
-          # traffic to reset the inactivity timer (a paused project counts as
-          # inactive, and a warm project stays warm).
+          # A COUNT query against a small table is enough real Postgres traffic
+          # to reset the inactivity timer.
           code=$(curl --silent --show-error --location \
             --max-time 60 \
             --output /tmp/response.json \
