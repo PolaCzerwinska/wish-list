@@ -36,13 +36,52 @@ export function readListCodeFromLocation(
   return isValidListCode(code) ? normalizeListCode(code) : null;
 }
 
-/** Change the address bar without a page reload. */
-export function setUrlPath(path: string, replace = true) {
+/**
+ * Which screen a history entry belongs to.
+ *
+ * The login gate and the list itself live at the same URL (`/list/<CODE>`),
+ * so the path alone cannot tell Back/Forward which screen to show. The
+ * screen is stored in `history.state` instead.
+ */
+export type HistoryScreen = 'login' | 'list';
+
+export interface AppHistoryState {
+  screen: HistoryScreen;
+}
+
+export function readHistoryScreen(
+  state: unknown = typeof window === 'undefined' ? null : window.history.state,
+): HistoryScreen | null {
+  const screen = (state as AppHistoryState | null)?.screen;
+  return screen === 'login' || screen === 'list' ? screen : null;
+}
+
+/**
+ * Change the address bar without a page reload.
+ *
+ * Pass `replace = false` for real navigations (login, logout) so the browser
+ * Back button has an entry to return to; use replace only to stamp the
+ * current entry (initial load, canonicalizing).
+ */
+export function setUrlPath(path: string, replace = true, screen?: HistoryScreen) {
   if (typeof window === 'undefined') return;
 
   const current = `${window.location.pathname}${window.location.search}`;
-  if (current === path) return;
+  if (current === path && (screen === undefined || readHistoryScreen() === screen)) return;
 
-  if (replace) window.history.replaceState({}, '', path);
-  else window.history.pushState({}, '', path);
+  const state: AppHistoryState | Record<string, never> = screen ? { screen } : {};
+
+  if (replace) window.history.replaceState(state, '', path);
+  else window.history.pushState(state, '', path);
+}
+
+/** Stamp the current history entry with the screen it is showing. */
+export function stampHistoryScreen(screen: HistoryScreen) {
+  if (typeof window === 'undefined') return;
+
+  setUrlPath(
+    `${window.location.pathname}${window.location.search}`,
+    true,
+    screen,
+  );
 }

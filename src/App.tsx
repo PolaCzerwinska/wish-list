@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { apiFetch, ListInfo } from './utils/api';
 import {
+  HistoryScreen,
   listPath,
   normalizeListCode,
+  readHistoryScreen,
   readListCodeFromLocation,
   setUrlPath,
+  stampHistoryScreen,
 } from './utils/route';
 import { LoginPage } from './components/LoginPage';
 import { ListNotFound } from './components/ListNotFound';
@@ -58,15 +61,28 @@ function App() {
   const [loading, setLoading] = useState(true);
   // List code taken from the URL (e.g. /list/111111), if present.
   const [routeCode, setRouteCode] = useState<string | null>(() => readListCodeFromLocation());
+  // Screen the current history entry was created for ('login' | 'list').
+  // Null only on the very first load, before the entry gets stamped.
+  const [historyScreen, setHistoryScreen] = useState<HistoryScreen | null>(() =>
+    readHistoryScreen(),
+  );
   const [routeState, setRouteState] = useState<RouteState>(routeCode ? 'checking' : 'ok');
   // Set when "create new list" was clicked on another screen.
   const [createRequested, setCreateRequested] = useState(false);
 
   useEffect(() => {
-    const handlePopState = () => {
+    const handlePopState = (event: PopStateEvent) => {
       const code = readListCodeFromLocation();
+      const screen = readHistoryScreen(event.state);
+
       setRouteCode(code);
+      setHistoryScreen(screen);
       setRouteState(code ? 'checking' : 'ok');
+      setCreateRequested(false);
+
+      // A login entry must show the login form, even though a stored
+      // session exists — otherwise Back bounces straight back to the list.
+      if (screen === 'login') setSession(null);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -83,12 +99,15 @@ function App() {
         (storedEmail === LEGACY_OWNER_EMAIL ? LEGACY_LIST_CODE : null);
       const storedCode = storedCodeRaw ? normalizeListCode(storedCodeRaw) : null;
       const sessionMatchesRoute = Boolean(routeCode && storedEmail && storedCode === routeCode);
+      // Entries created for the login screen never auto-restore a session.
+      const isLoginEntry = historyScreen === 'login';
 
       // No code in the URL: restore a stored session, if any.
       if (!routeCode) {
         setRouteState('ok');
 
-        if (!storedEmail || !storedCode) {
+        if (isLoginEntry || !storedEmail || !storedCode) {
+          stampHistoryScreen('login');
           if (cancelled) return;
           setSession(null);
           setLoading(false);
@@ -101,12 +120,14 @@ function App() {
         if (result.status !== 'ok') {
           localStorage.removeItem('userEmail');
           localStorage.removeItem('listCode');
+          stampHistoryScreen('login');
           setSession(null);
           setLoading(false);
           return;
         }
 
         localStorage.setItem('listCode', result.list.code);
+        stampHistoryScreen('list');
         setSession({ email: storedEmail, list: result.list });
         setLoading(false);
         return;
@@ -117,6 +138,7 @@ function App() {
       if (cancelled) return;
 
       if (result.status === 'missing') {
+        stampHistoryScreen('login');
         if (storedCode === routeCode) {
           localStorage.removeItem('userEmail');
           localStorage.removeItem('listCode');
@@ -129,6 +151,7 @@ function App() {
 
       if (result.status === 'error') {
         // Network/server trouble — let the user try again from the login form.
+        stampHistoryScreen('login');
         setSession(null);
         setRouteState('ok');
         setLoading(false);
@@ -136,8 +159,10 @@ function App() {
       }
 
       setRouteState('ok');
+      const canRestoreSession = !isLoginEntry && sessionMatchesRoute && storedEmail;
+      stampHistoryScreen(canRestoreSession ? 'list' : 'login');
       setSession(
-        sessionMatchesRoute && storedEmail ? { email: storedEmail, list: result.list } : null,
+        canRestoreSession ? { email: storedEmail, list: result.list } : null,
       );
       setLoading(false);
     };
@@ -146,11 +171,13 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [routeCode]);
+  }, [routeCode, historyScreen]);
 
   const goHome = (openCreate = false) => {
-    setUrlPath('/');
+    // Push (don't replace) so Back returns to the screen we came from.
+    setUrlPath('/', false, 'login');
     setRouteCode(null);
+    setHistoryScreen('login');
     setRouteState('ok');
     setSession(null);
     setCreateRequested(openCreate);
@@ -162,10 +189,12 @@ function App() {
     localStorage.setItem('listCode', list.code);
     setCreateRequested(false);
 
-    // Keep the address bar shareable/refreshable.
+    // Keep the address bar shareable/refreshable. Push a new entry (tagged
+    // 'list') so Back returns to the login screen instead of leaving the app.
     const code = normalizeListCode(list.code);
-    setUrlPath(listPath(code));
+    setUrlPath(listPath(code), false, 'list');
     setRouteCode(code);
+    setHistoryScreen('list');
   };
 
   const handleLogout = () => {
