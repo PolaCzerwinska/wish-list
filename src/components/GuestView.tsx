@@ -103,26 +103,26 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
   return (
     <div className={`min-h-screen ${theme.classes.pageBg}`}>
       <header className={`bg-white/70 backdrop-blur-md border-b ${theme.classes.headerBorder} sticky top-0 z-50`}>
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-5">
-          <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-8">
-            <div className="flex items-center gap-3">
-              <div className={`w-11 h-11 ${theme.classes.logoGradient} rounded-xl flex items-center justify-center ${theme.classes.logoShadow}`}>
-                <Gift className="w-6 h-6 text-white" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 lg:py-5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:flex-nowrap lg:gap-8">
+            <div className="order-1 flex items-center gap-2 sm:gap-3 lg:order-1 min-w-0">
+              <div className={`w-9 h-9 lg:w-11 lg:h-11 ${theme.classes.logoGradient} rounded-xl flex items-center justify-center ${theme.classes.logoShadow} shrink-0`}>
+                <Gift className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
               </div>
-              <div>
-                <h1 className="text-gray-800 text-lg">{list.name}</h1>
-                <p className="text-xs text-gray-400">Witaj, {userEmail.split('@')[0]}!</p>
+              <div className="min-w-0">
+                <h1 className="text-gray-800 text-base lg:text-lg truncate max-w-[42vw] lg:max-w-none">{list.name}</h1>
+                <p className="text-xs text-gray-400 hidden sm:block">Witaj, {userEmail.split('@')[0]}!</p>
               </div>
             </div>
 
-            <div className="flex-1 text-center">
+            <div className="order-3 basis-full text-center lg:order-2 lg:basis-auto lg:flex-1">
               <button
                 onClick={handleCopyCode}
                 title="Kopiuj kod listy"
                 className="inline-flex items-baseline gap-2"
               >
                 <span className="text-xs text-gray-400">kod listy:</span>
-                <span className={`text-3xl sm:text-4xl text-transparent bg-clip-text ${theme.classes.codeGradient} tracking-[0.15em] border-b-2 border-dashed ${theme.classes.codeBorder} pb-0.5`}>
+                <span className={`text-2xl sm:text-4xl text-transparent bg-clip-text ${theme.classes.codeGradient} tracking-[0.15em] border-b-2 border-dashed ${theme.classes.codeBorder} pb-0.5`}>
                   {formatListCode(list.code)}
                 </span>
               </button>
@@ -133,9 +133,9 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
 
             <button
               onClick={onLogout}
-              className="flex items-center gap-2 px-5 py-2.5 text-gray-500 hover:text-gray-900 transition-colors rounded-full hover:bg-white/60"
+              className="order-2 ml-auto lg:order-3 lg:ml-0 flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 lg:px-5 lg:py-2.5 text-sm lg:text-base text-gray-500 hover:text-gray-900 transition-colors rounded-full hover:bg-white/60"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-4 h-4 lg:w-5 lg:h-5" />
               <span>Wyloguj</span>
             </button>
           </div>
