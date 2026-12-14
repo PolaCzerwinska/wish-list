@@ -111,7 +111,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
               </div>
               <div className="min-w-0">
                 <h1 className="text-gray-800 text-base lg:text-lg truncate max-w-[42vw] lg:max-w-none">{list.name}</h1>
-                <p className="text-xs text-gray-400 hidden sm:block">Witaj, {userEmail.split('@')[0]}!</p>
+                <p className="text-[11px] leading-tight sm:text-xs text-gray-400 truncate max-w-[42vw] lg:max-w-none">Witaj, {userEmail.split('@')[0]}!</p>
               </div>
             </div>
 

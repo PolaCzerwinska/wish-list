@@ -152,7 +152,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
               </div>
               <div className="min-w-0">
                 <h1 className="text-gray-800 text-base lg:text-lg truncate max-w-[42vw] lg:max-w-none">{list.name}</h1>
-                <p className="text-xs text-gray-400 hidden sm:block">Zarządzaj swoimi życzeniami</p>
+                <p className="text-[11px] leading-tight sm:text-xs text-gray-400 truncate max-w-[42vw] lg:max-w-none">Zarządzaj swoimi życzeniami</p>
               </div>
             </div>
 
