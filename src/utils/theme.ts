@@ -44,8 +44,6 @@ export interface ThemeClasses {
   noticeText: string;
   /** Icon color inside the info banner */
   noticeIcon: string;
-  /** Loading spinner colors */
-  spinner: string;
   /** Gradient behind the empty-state icon */
   emptyGradient: string;
   /** Color of the empty-state icon */
@@ -83,7 +81,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-purple-50 to-pink-50',
       noticeText: 'text-purple-800',
       noticeIcon: 'text-purple-400',
-      spinner: 'border-purple-200 border-t-purple-400',
       emptyGradient: 'bg-gradient-to-br from-purple-100 to-pink-100',
       emptyIcon: 'text-purple-300',
     },
@@ -110,7 +107,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-violet-50 to-fuchsia-50',
       noticeText: 'text-violet-800',
       noticeIcon: 'text-violet-400',
-      spinner: 'border-violet-200 border-t-violet-400',
       emptyGradient: 'bg-gradient-to-br from-violet-100 to-fuchsia-100',
       emptyIcon: 'text-violet-300',
     },
@@ -137,7 +133,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-sky-50 to-indigo-50',
       noticeText: 'text-indigo-800',
       noticeIcon: 'text-sky-400',
-      spinner: 'border-sky-200 border-t-sky-400',
       emptyGradient: 'bg-gradient-to-br from-sky-100 to-indigo-100',
       emptyIcon: 'text-sky-300',
     },
@@ -164,7 +159,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-teal-50 to-cyan-50',
       noticeText: 'text-teal-800',
       noticeIcon: 'text-teal-400',
-      spinner: 'border-teal-200 border-t-teal-400',
       emptyGradient: 'bg-gradient-to-br from-teal-100 to-cyan-100',
       emptyIcon: 'text-teal-300',
     },
@@ -191,7 +185,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-emerald-50 to-lime-50',
       noticeText: 'text-emerald-800',
       noticeIcon: 'text-emerald-400',
-      spinner: 'border-emerald-200 border-t-emerald-400',
       emptyGradient: 'bg-gradient-to-br from-emerald-100 to-lime-100',
       emptyIcon: 'text-emerald-300',
     },
@@ -218,7 +211,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-amber-50 to-orange-50',
       noticeText: 'text-orange-800',
       noticeIcon: 'text-orange-400',
-      spinner: 'border-amber-200 border-t-amber-400',
       emptyGradient: 'bg-gradient-to-br from-amber-100 to-orange-100',
       emptyIcon: 'text-amber-300',
     },
@@ -246,7 +238,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-yellow-50 to-amber-50',
       noticeText: 'text-amber-900',
       noticeIcon: 'text-amber-500',
-      spinner: 'border-yellow-200 border-t-yellow-400',
       emptyGradient: 'bg-gradient-to-br from-yellow-100 to-amber-100',
       emptyIcon: 'text-yellow-400',
     },
@@ -273,7 +264,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-rose-50 to-red-50',
       noticeText: 'text-red-800',
       noticeIcon: 'text-rose-400',
-      spinner: 'border-red-200 border-t-red-400',
       emptyGradient: 'bg-gradient-to-br from-rose-100 to-red-100',
       emptyIcon: 'text-red-300',
     },
@@ -300,7 +290,6 @@ export const THEMES: ListTheme[] = [
       noticeGradient: 'bg-gradient-to-r from-zinc-50 to-neutral-100',
       noticeText: 'text-zinc-800',
       noticeIcon: 'text-zinc-500',
-      spinner: 'border-zinc-200 border-t-zinc-600',
       emptyGradient: 'bg-gradient-to-br from-zinc-100 to-neutral-200',
       emptyIcon: 'text-zinc-400',
     },

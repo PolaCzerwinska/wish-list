@@ -97,12 +97,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
   };
 
   if (loading) {
-    return (
-      <LoadingSpinner
-        pageBgClassName={theme.classes.pageBg}
-        spinnerClassName={theme.classes.spinner}
-      />
-    );
+    return <LoadingSpinner />;
   }
 
   return (

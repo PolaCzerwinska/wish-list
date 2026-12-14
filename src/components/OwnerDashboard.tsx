@@ -138,12 +138,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
   };
 
   if (loading) {
-    return (
-      <LoadingSpinner
-        pageBgClassName={theme.classes.pageBg}
-        spinnerClassName={theme.classes.spinner}
-      />
-    );
+    return <LoadingSpinner />;
   }
 
   return (
