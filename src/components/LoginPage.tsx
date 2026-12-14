@@ -379,7 +379,7 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
                     setError('');
                   }}
                   className={inputClass}
-                  placeholder="opcjonalnie"
+                  placeholder="Opcjonalnie"
                   autoComplete="off"
                   maxLength={20}
                 />
