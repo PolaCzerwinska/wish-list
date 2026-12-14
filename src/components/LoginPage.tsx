@@ -105,7 +105,7 @@ export function LoginPage({ onLogin, initialCode, initialShowCreate }: LoginPage
           className="bg-gradient-to-r from-purple-400 to-pink-400 text-white px-6 sm:px-8 py-3 rounded-full shadow-lg shadow-pink-200/60 hover:shadow-xl transition-all transform hover:scale-105 flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
-          <span>utwórz nową listę</span>
+          <span>Utwórz nową listę</span>
         </button>
       </div>
 
@@ -207,7 +207,6 @@ export function LoginPage({ onLogin, initialCode, initialShowCreate }: LoginPage
                       setError('');
                     }}
                     className={inputClass}
-                    placeholder="twoj@email.pl"
                     autoFocus={Boolean(lockedCode)}
                     required
                   />
