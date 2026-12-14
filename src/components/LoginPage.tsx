@@ -436,9 +436,6 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs text-gray-400">
-                Ten motyw zobaczą Ty i Twoi goście.
-              </p>
             </div>
 
             {error && (
