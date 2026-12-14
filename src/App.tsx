@@ -13,6 +13,7 @@ import { LoginPage } from './components/LoginPage';
 import { ListNotFound } from './components/ListNotFound';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { GuestView } from './components/GuestView';
+import { LoadingSpinner } from './components/LoadingSpinner';
 import { getTheme } from './utils/theme';
 
 export interface Gift {
@@ -102,33 +103,15 @@ function App() {
       // Entries created for the login screen never auto-restore a session.
       const isLoginEntry = historyScreen === 'login';
 
-      // No code in the URL: restore a stored session, if any.
+      // No code in the URL (the home page): always show the default login
+      // page. A stored session is kept in localStorage so that opening the
+      // matching /list/<CODE> link still goes straight to the list, but the
+      // home page never jumps into the last visited list on its own.
       if (!routeCode) {
         setRouteState('ok');
-
-        if (isLoginEntry || !storedEmail || !storedCode) {
-          stampHistoryScreen('login');
-          if (cancelled) return;
-          setSession(null);
-          setLoading(false);
-          return;
-        }
-
-        const result = await fetchList(storedCode);
+        stampHistoryScreen('login');
         if (cancelled) return;
-
-        if (result.status !== 'ok') {
-          localStorage.removeItem('userEmail');
-          localStorage.removeItem('listCode');
-          stampHistoryScreen('login');
-          setSession(null);
-          setLoading(false);
-          return;
-        }
-
-        localStorage.setItem('listCode', result.list.code);
-        stampHistoryScreen('list');
-        setSession({ email: storedEmail, list: result.list });
+        setSession(null);
         setLoading(false);
         return;
       }
@@ -204,14 +187,7 @@ function App() {
   };
 
   if (loading || routeState === 'checking') {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Ładowanie...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner />;
   }
 
   if (routeCode && routeState === 'missing') {

@@ -4,6 +4,7 @@ import { apiFetch, formatListCode, ListInfo } from '../utils/api';
 import { getTheme } from '../utils/theme';
 import { Gift, LogOut, CheckCircle, X, Sparkles } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { LoadingSpinner } from './LoadingSpinner';
 
 interface GuestViewProps {
   userEmail: string;
@@ -97,12 +98,10 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
 
   if (loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${theme.classes.pageBg}`}>
-        <div className="text-center">
-          <div className={`animate-spin rounded-full h-16 w-16 border-4 ${theme.classes.spinner} mx-auto`}></div>
-          <p className="mt-6 text-gray-600">Ładowanie...</p>
-        </div>
-      </div>
+      <LoadingSpinner
+        pageBgClassName={theme.classes.pageBg}
+        spinnerClassName={theme.classes.spinner}
+      />
     );
   }
 
