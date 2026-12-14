@@ -216,7 +216,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className={`w-full px-5 py-3 border-2 border-gray-200 rounded-2xl focus:ring-0 ${theme.classes.inputFocus} transition-colors bg-white/50`}
-                  placeholder="np. Książka 'Kod Leonarda da Vinci'"
+                  placeholder="np. Książka „Kod Leonarda da Vinci”"
                   required
                 />
               </div>
@@ -299,13 +299,10 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {gifts.map((gift, index) => (
-            <div 
-              key={gift.id} 
+          {gifts.map((gift) => (
+            <div
+              key={gift.id}
               className={`bg-white/70 backdrop-blur-sm rounded-3xl shadow-lg overflow-hidden border ${theme.classes.cardBorder} hover:shadow-2xl transition-all transform hover:-translate-y-1`}
-              style={{ 
-                transform: `rotate(${index % 3 === 0 ? '0.5deg' : index % 3 === 1 ? '-0.5deg' : '0deg'})` 
-              }}
             >
               {gift.imageUrl && (
                 <div className="relative h-56 overflow-hidden bg-white">
