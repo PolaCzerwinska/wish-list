@@ -317,7 +317,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
                   <ImageWithFallback
                     src={gift.imageUrl}
                     alt={gift.name}
-                    className="w-full h-full object-contain p-4"
+                    className="w-full h-full object-contain"
                   />
                 </div>
               )}
