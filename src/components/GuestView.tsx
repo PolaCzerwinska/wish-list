@@ -196,7 +196,7 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                     </p>
                   )}
                   {gift.description && (
-                    <p className="text-sm text-gray-500 mb-4 line-clamp-2">{gift.description}</p>
+                    <p className="text-sm text-gray-500 mb-4">{gift.description}</p>
                   )}
                   {gift.link && (
                     <a
