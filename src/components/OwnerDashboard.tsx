@@ -314,11 +314,11 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
               }}
             >
               {gift.imageUrl && (
-                <div className="relative overflow-hidden">
+                <div className="relative h-56 overflow-hidden bg-white">
                   <ImageWithFallback
                     src={gift.imageUrl}
                     alt={gift.name}
-                    className="w-full h-56 object-cover"
+                    className="w-full h-full object-contain p-4"
                   />
                 </div>
               )}

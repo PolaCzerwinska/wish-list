@@ -175,11 +175,11 @@ export function GuestView({ userEmail, list, onLogout }: GuestViewProps) {
                 }}
               >
                 {gift.imageUrl && (
-                  <div className="relative overflow-hidden">
+                  <div className="relative h-56 overflow-hidden bg-white">
                     <ImageWithFallback
                       src={gift.imageUrl}
                       alt={gift.name}
-                      className="w-full h-56 object-cover"
+                      className="w-full h-full object-contain p-4"
                     />
                     {isReservedByMe && (
                       <div className="absolute top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-full text-sm shadow-lg flex items-center gap-2">
