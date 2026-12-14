@@ -191,7 +191,7 @@ export function OwnerDashboard({ userEmail, list, onLogout }: OwnerDashboardProp
             onClick={() => setShowAddForm(true)}
             className={`${theme.classes.buttonGradient} px-8 py-4 rounded-full hover:shadow-2xl transition-all transform hover:scale-105 flex items-center gap-3`}
           >
-            <Plus className="w-6 h-6" />
+            <Plus className="w-4 h-4" />
             <span>Dodaj prezent</span>
             <Sparkles className="w-5 h-5" />
           </button>
