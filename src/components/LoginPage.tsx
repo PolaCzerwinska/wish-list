@@ -351,7 +351,7 @@ function CreateListModal({ onClose, onCreated }: CreateListModalProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label htmlFor="ownerEmail" className={labelClass}>
-                  Email właściciela
+                  Email właściciela *
                 </label>
                 <input
                   id="ownerEmail"
